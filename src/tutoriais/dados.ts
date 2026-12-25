@@ -94,6 +94,7 @@ export const TUTORIAIS: Tutorial[] = [
         'Continue clicando nos outros cômodos. No fim, KPAREATABELA monta o quadro de áreas com todos eles.',
       ],
     },
+    dica: { texto: 'O cliente mandou o terreno marcado no Google Earth? Importe o KML ou KMZ no AutoCAD de graça, já em UTM e com a área.', href: 'importar-kml-autocad/', rotulo: 'Importar KML no AutoCAD' },
     perguntas: [
       { p: 'Funciona com o desenho em centímetros ou milímetros?', r: 'Sim. O Kit lê a unidade do desenho e escreve a área sempre em m² e o perímetro em m, sem você precisar converter.' },
       { p: 'E se o cômodo tiver um pilar no meio?', r: 'O Kit desconta os pilares e vazios que estiverem dentro do contorno, como manda a conta de área útil.' },
@@ -130,6 +131,7 @@ export const TUTORIAIS: Tutorial[] = [
         'Mudou a planta? Meça de novo os ambientes alterados e rode KPATUALIZAR: o quadro se atualiza de uma vez.',
       ],
     },
+    dica: { texto: 'O cliente mandou o terreno marcado no Google Earth? Importe o KML ou KMZ no AutoCAD de graça, já em UTM e com a área.', href: 'importar-kml-autocad/', rotulo: 'Importar KML no AutoCAD' },
     perguntas: [
       { p: 'Dá para escolher quais ambientes entram no quadro?', r: 'Sim. Na hora de montar, escolha Tudo ou selecione só os rótulos dos ambientes que você quer no quadro.' },
       { p: 'O quadro soma o total sozinho?', r: 'Sim, a linha de total já sai somada, e o quadro é refeito com os valores novos quando você roda KPATUALIZAR.' },
@@ -166,6 +168,7 @@ export const TUTORIAIS: Tutorial[] = [
         'KPTABELA monta a tabela de metragem por layer, com custo, direto no desenho (recurso do plano).',
       ],
     },
+    dica: { texto: 'O cliente mandou o terreno marcado no Google Earth? Importe o KML ou KMZ no AutoCAD de graça, já em UTM e com a área.', href: 'importar-kml-autocad/', rotulo: 'Importar KML no AutoCAD' },
     perguntas: [
       { p: 'É grátis mesmo?', r: 'Sim. O Medidor de Linhas (KPMEDIR e KPMEDIDA) continua grátis depois dos 7 dias de teste. A tabela de metragem com custo faz parte do plano.' },
       { p: 'Soma polilinhas e arcos também?', r: 'Sim. Linhas, polilinhas, arcos e splines entram na soma, cada um no seu layer. No Civil 3D, os objetos lineares também.' },
@@ -245,6 +248,7 @@ export const TUTORIAIS: Tutorial[] = [
         'O Kit desenha a moldura, as cruzetas ou linhas nos valores redondos e escreve E e N nos quatro lados, nas layers MALHA-COORDENADAS e MALHA-TEXTOS.',
       ],
     },
+    dica: { texto: 'O cliente mandou o terreno marcado no Google Earth? Importe o KML ou KMZ no AutoCAD de graça, já em UTM e com a área.', href: 'importar-kml-autocad/', rotulo: 'Importar KML no AutoCAD' },
     perguntas: [
       { p: 'O desenho precisa estar em coordenadas UTM?', r: 'Se o desenho está em UTM, a malha usa as coordenadas dele. Se foi georreferenciado pelo Kit (planta de situação, importação de KML ou KPGEOREF), a malha mostra as coordenadas UTM reais mesmo com o desenho deslocado.' },
       { p: 'Qual espaçamento usar?', r: 'Depende do tamanho da área e da escala da prancha. O Kit sugere um valor redondo que dá de 5 a 8 linhas no maior lado: em um lote urbano costuma ser 10 ou 20 m; em uma gleba, 100 ou 200 m.' },
@@ -283,6 +287,7 @@ export const TUTORIAIS: Tutorial[] = [
         'O Kit destaca as cópias soltas iguais, mesmo giradas ou espelhadas. Tecle Enter (Sim) e ele troca todas pelo seu bloco, no lugar e no ângulo certos.',
       ],
     },
+    dica: { texto: 'O cliente mandou o terreno marcado no Google Earth? Importe o KML ou KMZ no AutoCAD de graça, já em UTM e com a área.', href: 'importar-kml-autocad/', rotulo: 'Importar KML no AutoCAD' },
     perguntas: [
       { p: 'Funciona com símbolos girados ou espelhados?', r: 'Sim. O Kit compara a forma do símbolo, não a posição: acha as cópias em qualquer ângulo e espelhadas e insere o bloco com o mesmo giro e espelhamento.' },
       { p: 'E se o símbolo estiver em mais de uma layer?', r: 'Funciona. Símbolos com o traço numa layer e o texto ou a hachura noutra também são reconhecidos (versão 1.9.6 em diante).' },
@@ -325,8 +330,8 @@ export const TUTORIAIS: Tutorial[] = [
     slug: 'es/importar-kml-autocad',
     idioma: 'es',
     alterno: 'importar-kml-autocad',
-    titulo: 'Importar KML/KMZ de Google Earth a AutoCAD gratis, en UTM',
-    descricao: 'Importa a AutoCAD el KML o KMZ de Google Earth (polígono del terreno, puntos y líneas) en 1 minuto, ya en coordenadas UTM y con el área. Gratis para siempre.',
+    titulo: 'Importar KML y KMZ a AutoCAD (KMZ a DWG) gratis, en UTM',
+    descricao: 'Pasa el KML o KMZ de Google Earth a AutoCAD y guárdalo en DWG: polígono del terreno, puntos y líneas en 1 minuto, ya en coordenadas UTM y con el área. Gratis para siempre.',
     curto: 'Importar KML a AutoCAD',
     selo: 'TUTORIAL · KML A AUTOCAD',
     h1: 'Cómo importar KML y KMZ de Google Earth a AutoCAD',
@@ -357,6 +362,7 @@ export const TUTORIAIS: Tutorial[] = [
       { p: '¿El Kit está en español?', r: 'Todavía no. La interfaz está en inglés y portugués; si tu Windows está en español, el Kit se abre en inglés. Los comandos son los mismos en cualquier idioma.' },
       { p: '¿Funciona fuera de Brasil?', r: 'Sí. El Kit calcula la zona UTM y el hemisferio a partir de las coordenadas del archivo, así que el terreno entra en la posición correcta en cualquier país.' },
       { p: '¿El archivo se envía a algún sitio web?', r: 'No. El Kit lee el KML directamente en tu computadora, sin internet. El archivo del cliente no sale de tu máquina.' },
+      { p: '¿Cómo convertir KMZ a DWG?', r: 'Importa el KMZ con KPIMPORTAR: el terreno entra al dibujo ya en UTM y a escala. Después usa Guardar como (SAVEAS) › Dibujo de AutoCAD (*.dwg). Sin sitios de conversión y sin subir el archivo del cliente a internet.' },
       { p: '¿Cuál es la diferencia entre KML y KMZ?', r: 'El KMZ es el mismo KML comprimido, como un ZIP. Google Earth guarda en KMZ por defecto. El Kit abre los dos.' },
       { p: '¿Funciona en AutoCAD LT?', r: 'No. El Kit funciona en AutoCAD 2015 a 2027 y en Civil 3D, en Windows. AutoCAD LT no acepta plugins.' },
     ],
