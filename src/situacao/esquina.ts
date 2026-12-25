@@ -98,17 +98,57 @@ function deslocar(pts: P2[], dist: number): P2[] {
 }
 
 /** As esquinas mais próximas do lote, uma para cada lado da rua da frente (a mais perto primeiro). */
-export function esquinas(d: Desenho): Esquina[] {
+/** Rua da frente do lote: os trechos dela encadeados, o ponto da frente e de que lado fica o lote. */
+function ruaDaFrente(d: Desenho) {
   const vias: ViaL[] = d.bruto.vias.map((v) => ({ ...v, pontos: v.pontos.map((p) => ({ x: p.x - d.e, y: p.y - d.n })) }))
     .filter((v) => v.pontos.length >= 2);
-  if (!vias.length) return [];
-  // 1. rua da frente
+  if (!vias.length) return null;
   let frente = vias[0], menor = Infinity;
   for (const v of vias) { const p = projetar(v.pontos); if (p.dist < menor) { menor = p.dist; frente = v; } }
   const mesma = (v: ViaL) => v === frente || (!!frente.nome && v.nome === frente.nome);
   const membros = new Set<ViaL>([frente]);
   const cadeia = encadear(frente, vias.filter((v) => v !== frente && mesma(v)), membros);
   const f = projetar(cadeia);
+  const a = cadeia[Math.max(0, f.k - 1)], b = cadeia[Math.min(cadeia.length - 1, f.k)];
+  const esquerda = (b.x - a.x) * (0 - f.p.y) - (b.y - a.y) * (0 - f.p.x) >= 0;
+  const L = d2(a, b) || 1, dir = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+  const lado = esquerda ? { x: -dir.y, y: dir.x } : { x: dir.y, y: -dir.x };
+  return { vias, frente, membros, cadeia, f, esquerda, dir, lado };
+}
+
+/** Contorno do lote (versão completa): retângulo com a frente no alinhamento da rua, no ponto da frente do lote. */
+export type Lote = { pontos: P2[]; centro: P2; dir: P2; lado: P2; testada: number; profundidade: number };
+
+export function loteRetangular(d: Desenho, testada: number, profundidade: number): Lote | null {
+  const r = ruaDaFrente(d);
+  if (!r || !(testada > 0) || !(profundidade > 0)) return null;
+  const { f, dir, lado, frente } = r;
+  const meia = largura(frente.tipo) / 2;
+  const c = { x: f.p.x + lado.x * meia, y: f.p.y + lado.y * meia };
+  const p1 = { x: c.x - dir.x * testada / 2, y: c.y - dir.y * testada / 2 };
+  const p2 = { x: c.x + dir.x * testada / 2, y: c.y + dir.y * testada / 2 };
+  const p3 = { x: p2.x + lado.x * profundidade, y: p2.y + lado.y * profundidade };
+  const p4 = { x: p1.x + lado.x * profundidade, y: p1.y + lado.y * profundidade };
+  return { pontos: [p1, p2, p3, p4], centro: { x: c.x + lado.x * profundidade / 2, y: c.y + lado.y * profundidade / 2 }, dir, lado, testada, profundidade };
+}
+
+/** Hachura a 45° dentro do lote, como segmentos (passo em metros). */
+export function hachuraDoLote(l: Lote, passo: number): [P2, P2][] {
+  const t = l.testada, p = l.profundidade, saida: [P2, P2][] = [];
+  const mundo = (u: number, v: number) => ({ x: l.pontos[0].x + l.dir.x * u + l.lado.x * v, y: l.pontos[0].y + l.dir.y * u + l.lado.y * v });
+  for (let c = -p + passo / 2; c < t; c += passo) {
+    // reta u - v = c, recortada no retângulo 0..t x 0..p
+    const u1 = Math.max(0, c), v1 = u1 - c;
+    const u2 = Math.min(t, c + p), v2 = u2 - c;
+    if (u2 - u1 > 1e-6) saida.push([mundo(u1, v1), mundo(u2, v2)]);
+  }
+  return saida;
+}
+
+export function esquinas(d: Desenho, recuo = 0): Esquina[] {
+  const r = ruaDaFrente(d);
+  if (!r) return [];
+  const { vias, frente, membros, cadeia, f, esquerda } = r;
   // 2. cruzamentos com as outras ruas, como posição ao longo da cadeia
   const cruzamentos: { s: number; via: ViaL }[] = [];
   let acum = 0;
@@ -127,9 +167,6 @@ export function esquinas(d: Desenho): Esquina[] {
   // 3. a mais próxima de cada lado
   const lado = (sinal: 1 | -1) => cruzamentos.filter((c) => (c.s - f.s) * sinal > 0.5)
     .sort((x, y) => Math.abs(x.s - f.s) - Math.abs(y.s - f.s))[0];
-  // lado do lote: à esquerda ou à direita do sentido da cadeia no ponto da frente
-  const a = cadeia[Math.max(0, f.k - 1)], b = cadeia[Math.min(cadeia.length - 1, f.k)];
-  const esquerda = (b.x - a.x) * (0 - f.p.y) - (b.y - a.y) * (0 - f.p.x) >= 0;
   const afastar = largura(frente.tipo) / 2 + Math.max(2, d.raio / 40);
   const saida: Esquina[] = [];
   for (const sinal of [1, -1] as const) {
@@ -137,9 +174,11 @@ export function esquinas(d: Desenho): Esquina[] {
     if (!c) continue;
     const meia = largura(c.via.tipo) / 2;
     const sEsq = c.s - sinal * meia;
-    const distancia = Math.max(0, Math.abs(sEsq - f.s));
+    // com o contorno do lote, a cota começa na divisa do lote (meia testada antes), não no meio da frente
+    const sIni = f.s + sinal * recuo;
+    const distancia = Math.max(0, (sEsq - sIni) * sinal);
     if (distancia < 0.5) continue;
-    let caminho = sinal > 0 ? trecho(cadeia, f.s, sEsq) : trecho(cadeia, sEsq, f.s).reverse();
+    const caminho = sinal > 0 ? trecho(cadeia, sIni, sEsq) : trecho(cadeia, sEsq, sIni).reverse();
     if (caminho.length < 2) continue;
     // o sentido do caminho pode ter invertido em relação à cadeia: o lado do lote segue a cadeia
     const desl = (esquerda ? 1 : -1) * (sinal > 0 ? 1 : -1) * afastar;

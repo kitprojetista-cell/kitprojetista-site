@@ -89,3 +89,13 @@ export const PRODUTOS_APROVACAO_TODOS = [
 
 /** Só os que já têm link de compra aparecem no site. */
 export const PRODUTOS_APROVACAO = PRODUTOS_APROVACAO_TODOS.filter((p) => p.link);
+
+/**
+ * Planta de Situação Completa (Hotmart): cota até a esquina e contorno do lote. A compra entrega um PDF com o código;
+ * aqui fica só o SHA-256 do código (letras e números, maiúsculas), para conferir sem deixar o código no site.
+ */
+export const PLANTA_COMPLETA = {
+  link: 'https://go.hotmart.com/R109186411T',
+  preco: 'R$ 14,90',
+  hashCodigo: '1c938ce5765b47de073bcae839c56bed33a8673b5c668e1048bfcd4639fdd035',
+};

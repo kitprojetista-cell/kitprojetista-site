@@ -5,8 +5,9 @@ import TesteModal from '../TesteModal';
 import { rota, PLANILHA_PLANTA_URL, PLANILHA_PLANTA_CHAVE, PRODUTOS_APROVACAO } from '../config';
 import { enviarFormulario, guardarPendente } from '../formulario';
 import VersaoCompleta, { CHAVE_LISTA } from '../situacao/VersaoCompleta';
-import { CotaDesenho, Desenho, anguloLegivel, gerarDxf, legenda, localizar, meioDaCota, montar, recentrar, remontar } from '../situacao/situacao';
-import { esquinas } from '../situacao/esquina';
+import LiberarCompleta, { comprou } from '../situacao/LiberarCompleta';
+import { CotaDesenho, Desenho, LoteDesenho, anguloLegivel, gerarDxf, legenda, localizar, meioDaCota, montar, recentrar, remontar } from '../situacao/situacao';
+import { esquinas, hachuraDoLote, loteRetangular } from '../situacao/esquina';
 
 const RAIOS = [100, 150, 250, 400];
 const CHAVE_CADASTRO = 'kp_cadastro_situacao';
@@ -21,7 +22,7 @@ function jaCadastrado() {
 }
 
 /** Prévia em SVG, no mesmo desenho do DXF (norte para cima). */
-function Previa({ d, aoClicar, cota }: { d: Desenho; aoClicar?: (dx: number, dy: number) => void; cota?: CotaDesenho }) {
+function Previa({ d, aoClicar, cota, lote }: { d: Desenho; aoClicar?: (dx: number, dy: number) => void; cota?: CotaDesenho; lote?: LoteDesenho }) {
   const ref = useRef<SVGSVGElement>(null);
   const r = d.raio, h = Math.max(2, r / 45);
   const clicar = (ev: MouseEvent<SVGSVGElement>) => {
@@ -59,6 +60,16 @@ function Previa({ d, aoClicar, cota }: { d: Desenho; aoClicar?: (dx: number, dy:
         <line x1={0} y1={-rObra * 1.6} x2={0} y2={rObra * 1.6} />
       </g>
       <text x={rObra * 1.9} y={-rObra * 1.2} fontSize={h} fill="#b03a8f" style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>LOCAL DA OBRA</text>
+      {lote && (
+        <g className="situacao-lote">
+          <g stroke="#b5891a" strokeWidth={r / 900}>{lote.hachura.map(([a, b], i) => <line key={i} x1={a.x} y1={-a.y} x2={b.x} y2={-b.y} />)}</g>
+          <polygon points={pts(lote.pontos)} fill="rgba(240,200,90,.18)" stroke="#b5891a" strokeWidth={r / 300} />
+          {lote.textos.map((t, i) => (
+            <text key={i} x={t.ponto.x} y={-t.ponto.y} fontSize={t.altura} textAnchor="middle" dominantBaseline="middle" fill="#7a5a0c"
+              transform={`rotate(${-t.angulo} ${t.ponto.x} ${-t.ponto.y})`} style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>{t.texto}</text>
+          ))}
+        </g>
+      )}
       {cota && cota.pontos.length >= 2 && (() => {
         const m = meioDaCota(cota.pontos, h * 0.9), pts2 = cota.pontos, t = h * 0.6;
         const tiques = [[pts2[0], pts2[1]], [pts2[pts2.length - 1], pts2[pts2.length - 2]]].map(([p, q], i) => {
@@ -102,8 +113,37 @@ export default function PlantaSituacao() {
   const [comEsquina, setComEsquina] = useState(false);
   const [escolha, setEscolha] = useState(0);
   const [valor, setValor] = useState('');
-  const [listaOk, setListaOk] = useState(naLista);
-  const opcoes = useMemo(() => (desenho && comEsquina ? esquinas(desenho) : []), [desenho, comEsquina]);
+  // quem entrou na lista antes da venda (presente de lançamento, só neste navegador) ou comprou
+  const [listaOk, setListaOk] = useState(() => naLista() || comprou());
+  const [comLote, setComLote] = useState(false);
+  const [testada, setTestada] = useState('10');
+  const [profundidade, setProfundidade] = useState('25');
+  const [quadra, setQuadra] = useState('');
+  const [numLote, setNumLote] = useState('');
+  const num = (v: string) => Number(v.replace(',', '.'));
+  const loteGeo = useMemo(() => (desenho && comLote && listaOk ? loteRetangular(desenho, num(testada), num(profundidade)) : null), [desenho, comLote, listaOk, testada, profundidade]);
+  const lote: LoteDesenho | undefined = useMemo(() => {
+    if (!loteGeo || !desenho) return undefined;
+    const h = Math.max(2, desenho.raio / 45);
+    const ang = (v: { x: number; y: number }) => anguloLegivel(Math.atan2(v.y, v.x));
+    const [p1, p2, , p4] = loteGeo.pontos;
+    const meio = (a: { x: number; y: number }, b: { x: number; y: number }, fora: { x: number; y: number }, dist: number) =>
+      ({ x: (a.x + b.x) / 2 + fora.x * dist, y: (a.y + b.y) / 2 + fora.y * dist });
+    const nome = [numLote.trim() && `LOTE ${numLote.trim().toUpperCase()}`, quadra.trim() && `QUADRA ${quadra.trim().toUpperCase()}`].filter(Boolean) as string[];
+    // textos proporcionais ao lote (num lote de 10 m, letra de uns 1,5 m), sem passar da letra das ruas
+    const hm = Math.min(h * 0.7, Math.max(0.6, Math.min(loteGeo.testada, loteGeo.profundidade) * 0.12));
+    const hn = Math.min(h * 0.8, Math.max(0.6, loteGeo.testada * 0.14));
+    const textos = [
+      { texto: `${metros(loteGeo.testada)}`, ponto: meio(p1, p2, { x: loteGeo.lado.x, y: loteGeo.lado.y }, hm * 0.9), angulo: ang(loteGeo.dir), altura: hm },
+      { texto: `${metros(loteGeo.profundidade)}`, ponto: meio(p1, p4, { x: -loteGeo.dir.x, y: -loteGeo.dir.y }, hm * 0.9), angulo: ang(loteGeo.lado), altura: hm },
+      ...nome.map((t, i) => ({ texto: t, ponto: { x: loteGeo.centro.x + loteGeo.dir.x * (i - (nome.length - 1) / 2) * hn * 1.5, y: loteGeo.centro.y + loteGeo.dir.y * (i - (nome.length - 1) / 2) * hn * 1.5 }, angulo: ang(loteGeo.lado), altura: hn })),
+    ];
+    return {
+      pontos: loteGeo.pontos, hachura: hachuraDoLote(loteGeo, Math.max(1.2, h * 0.7)), textos,
+      legenda: `Lote${numLote.trim() ? ' ' + numLote.trim().toUpperCase() : ''}${quadra.trim() ? ', quadra ' + quadra.trim().toUpperCase() : ''}: testada ${metros(loteGeo.testada)} m, profundidade ${metros(loteGeo.profundidade)} m (medidas informadas; posição pelo mapa).`,
+    };
+  }, [loteGeo, desenho, numLote, quadra]);
+  const opcoes = useMemo(() => (desenho && comEsquina ? esquinas(desenho, loteGeo ? loteGeo.testada / 2 : 0) : []), [desenho, comEsquina, loteGeo]);
   const esquina = opcoes[Math.min(escolha, opcoes.length - 1)];
   const cota: CotaDesenho | undefined = useMemo(() => {
     if (!comEsquina || !listaOk || !esquina) return undefined;
@@ -113,9 +153,9 @@ export default function PlantaSituacao() {
     return {
       pontos: esquina.cota,
       texto: `${metros(usa)} m`,
-      legenda: `Distância do lote até a esquina com a ${esquina.cruza}: ${metros(usa)} m ${informado ? '(valor informado)' : '(medida pelo mapa, confira com a matrícula)'}.`,
+      legenda: `Distância ${loteGeo ? 'da divisa do lote' : 'do lote'} até a esquina com a ${esquina.cruza}: ${metros(usa)} m ${informado ? '(valor informado)' : '(medida pelo mapa, confira com a matrícula)'}.`,
     };
-  }, [comEsquina, listaOk, esquina, valor]);
+  }, [comEsquina, listaOk, esquina, valor, loteGeo]);
 
   const linhasLegenda = useMemo(() => (desenho ? legenda(desenho) : []), [desenho]);
 
@@ -151,7 +191,7 @@ export default function PlantaSituacao() {
 
   const baixar = () => {
     if (!desenho) return;
-    const blob = new Blob([gerarDxf(desenho, utmReal, cota)], { type: 'application/dxf' });
+    const blob = new Blob([gerarDxf(desenho, utmReal, cota, lote)], { type: 'application/dxf' });
     const a = document.createElement('a');
     const primeira = desenho.local.descricao.split(',')[0] || '';
     const local = /^\s*-?\d/.test(primeira) ? 'coordenadas'
@@ -231,18 +271,13 @@ export default function PlantaSituacao() {
                   <button type="button" className="situacao-voltar" onClick={() => { setDesenho(original); setBaixou(false); }}>Voltar ao ponto do endereço</button>
                 )}
               </p>
-              <Previa d={desenho} aoClicar={mover} cota={cota} />
+              <Previa d={desenho} aoClicar={mover} cota={cota} lote={lote} />
               <div className={'situacao-extra' + (comEsquina ? ' ligada' : '')}>
                 <label className="situacao-extra-liga">
                   <input type="checkbox" checked={comEsquina} onChange={(e) => { setComEsquina(e.target.checked); setBaixou(false); }} />
                   <span><b>Adicionar a cota até a esquina</b> <em>Novo · versão completa</em><small>Opcional. Desligado, a planta sai igual a sempre.</small></span>
                 </label>
-                {comEsquina && !listaOk && (
-                  <div className="situacao-extra-corpo">
-                    <p>A cota até a esquina é um presente de lançamento para quem entra na lista da versão completa. Leva 10 segundos.</p>
-                    <a className="button button-primary" href="#completa">Entrar na lista e liberar <ArrowRight size={16} /></a>
-                  </div>
-                )}
+                {comEsquina && !listaOk && <LiberarCompleta item="A cota até a esquina" aoLiberar={() => setListaOk(true)} />}
                 {comEsquina && listaOk && (
                   <div className="situacao-extra-corpo">
                     {!opcoes.length ? (
@@ -260,9 +295,29 @@ export default function PlantaSituacao() {
                           <input inputMode="decimal" value={valor} placeholder={esquina ? metros(esquina.distancia) : ''}
                             onChange={(e) => { setValor(e.target.value.replace(/[^\d,.]/g, '')); setBaixou(false); }} />
                         </label>
-                        <p>Medida pelo mapa, pela {esquina?.rua}, até o alinhamento da {esquina?.cruza}. É uma referência: se a matrícula ou a planta do loteamento trouxer a distância, digite aqui. Para mudar o ponto da frente do lote, clique no mapa.</p>
+                        <p>Medida pelo mapa, pela {esquina?.rua}, {loteGeo ? 'da divisa do lote' : 'do meio da frente do lote'} até o alinhamento da {esquina?.cruza}. É uma referência: se a matrícula ou a planta do loteamento trouxer a distância, digite aqui. Para mudar o ponto da frente do lote, clique no mapa.</p>
                       </>
                     )}
+                  </div>
+                )}
+              </div>
+              <div className={'situacao-extra' + (comLote ? ' ligada' : '')}>
+                <label className="situacao-extra-liga">
+                  <input type="checkbox" checked={comLote} onChange={(e) => { setComLote(e.target.checked); setBaixou(false); }} />
+                  <span><b>Adicionar o contorno do lote</b> <em>Novo · versão completa</em><small>Opcional. Desligado, a planta sai igual a sempre.</small></span>
+                </label>
+                {comLote && !listaOk && <LiberarCompleta item="O contorno do lote" aoLiberar={() => setListaOk(true)} />}
+                {comLote && listaOk && (
+                  <div className="situacao-extra-corpo">
+                    <div className="situacao-extra-linha">
+                      <label>Testada (m)<input inputMode="decimal" value={testada} onChange={(e) => { setTestada(e.target.value.replace(/[^\d,.]/g, '')); setBaixou(false); }} /></label>
+                      <label>Profundidade (m)<input inputMode="decimal" value={profundidade} onChange={(e) => { setProfundidade(e.target.value.replace(/[^\d,.]/g, '')); setBaixou(false); }} /></label>
+                    </div>
+                    <div className="situacao-extra-linha">
+                      <label>Lote nº<input maxLength={8} value={numLote} placeholder="opcional" onChange={(e) => { setNumLote(e.target.value); setBaixou(false); }} /></label>
+                      <label>Quadra<input maxLength={8} value={quadra} placeholder="opcional" onChange={(e) => { setQuadra(e.target.value); setBaixou(false); }} /></label>
+                    </div>
+                    <p>{loteGeo ? 'O lote sai com a frente no alinhamento da rua mais próxima do ponto marcado. Use as medidas da matrícula. Para mudar a posição, clique no mapa na frente do lote.' : 'Digite a testada e a profundidade em metros.'}</p>
                   </div>
                 )}
               </div>
@@ -314,7 +369,7 @@ export default function PlantaSituacao() {
                   <h3>Download feito.</h3>
                   <p>No AutoCAD, o <b>Kit Projetista</b> faz isso com um comando, direto no desenho, e ainda o carimbo de prefeitura, o quadro de áreas, a área dos cômodos e o memorial descritivo.</p>
                   <button className="button button-primary" onClick={() => setTesteAberto(true)}>Testar o Kit 7 dias grátis <ArrowRight size={17} /></button>
-                  <a className="situacao-completa-link" href="#completa">Em breve: a versão completa, com a cota até a esquina, o contorno do lote e a prancha em PDF. Entre na lista <ArrowRight size={14} /></a>
+                  <a className="situacao-completa-link" href="#completa">Nova: a versão completa, com a cota até a esquina e o contorno do lote, embaixo do mapa. Veja o que vem por aí <ArrowRight size={14} /></a>
                   {PRODUTOS_APROVACAO.length > 0 && <div className="situacao-extras">
                     <b>Também para a aprovação na prefeitura:</b>
                     {PRODUTOS_APROVACAO.map((p) => (
@@ -366,7 +421,7 @@ export default function PlantaSituacao() {
           contentUrl: 'https://www.youtube.com/shorts/HI89SHBiOKE',
         }) }} />
 
-        <VersaoCompleta nomeInicial={nome} emailInicial={email} whatsInicial={whats} aoEntrar={() => setListaOk(true)} />
+        <VersaoCompleta nomeInicial={nome} emailInicial={email} whatsInicial={whats} />
 
         {PRODUTOS_APROVACAO.length > 0 && <div className="produtos-aprovacao" id="modelos">
           <div className="section-heading">

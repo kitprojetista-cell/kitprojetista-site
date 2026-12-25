@@ -253,6 +253,14 @@ a.button { text-decoration: none; }
 .situacao-extra-corpo label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #14394f; }
 .situacao-extra-corpo select, .situacao-extra-corpo input { border: 1px solid #cfdde4; border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; background: #ffffff; max-width: 340px; }
 .situacao-extra-corpo .button { justify-self: start; }
+.situacao-extra-linha { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.situacao-extra-liberar { flex: none; }
+.completa-compra { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: 20px; }
+.completa-compra span { color: #4d6f7c; font-size: 13px; }
+.situacao-extra-linha label { flex: 1 1 130px; }
+.situacao-extra-linha input { width: 100%; box-sizing: border-box; }
+.situacao-extra.ligada + .situacao-extra { margin-top: 10px; }
+.situacao-extra + .situacao-extra { margin-top: 10px; }
 .situacao-completa-link { display: block; padding: 12px 14px; border-radius: 12px; background: #14394f; color: #ffffff; font-size: 13px; font-weight: 600; line-height: 1.5; text-decoration: none; }
 .situacao-completa-link svg { vertical-align: -2px; }
 .completa { margin: 56px 0 8px; }

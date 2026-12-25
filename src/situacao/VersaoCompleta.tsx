@@ -1,12 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRight, Check, Lock } from 'lucide-react';
-import { PLANILHA_PLANTA_CHAVE, PLANILHA_PLANTA_URL, rota } from '../config';
+import { PLANILHA_PLANTA_CHAVE, PLANILHA_PLANTA_URL, PLANTA_COMPLETA, rota } from '../config';
 import { enviarFormulario, guardarPendente } from '../formulario';
 
 /** O que a versão completa da planta de situação vai trazer (a lista de espera mede o que pesa mais). */
 export const ITENS_COMPLETA = [
-  { id: 'esquina', titulo: 'Distância até a esquina, cotada', texto: 'Já disponível para quem entra na lista: a cota sai desenhada na planta, e você pode digitar o valor da matrícula.' },
-  { id: 'lote', titulo: 'Contorno do lote', texto: 'Desenhado pelos cantos no mapa ou pela testada e profundidade, com quadra e número.' },
+  { id: 'esquina', titulo: 'Distância até a esquina, cotada', texto: 'Já disponível na versão completa: a cota sai desenhada da divisa do lote até a esquina.' },
+  { id: 'lote', titulo: 'Contorno do lote', texto: 'Já disponível na versão completa: pela testada e profundidade, hachurado, com quadra e número.' },
   { id: 'ruas', titulo: 'Largura das ruas cotada', texto: 'As ruas na frente do lote com a largura em metros.' },
   { id: 'localizacao', titulo: 'Planta de localização junto', texto: 'O bairro em volta, além do lote na quadra, como muitas prefeituras pedem.' },
   { id: 'pdf', titulo: 'Prancha pronta em PDF', texto: 'A4 ou A3, escala 1:1000 ou 1:2000, com carimbo preenchido. Para quem não usa CAD.' },
@@ -52,7 +52,6 @@ export default function VersaoCompleta({ nomeInicial, emailInicial, whatsInicial
     try { await enviarFormulario(assunto, dados); }
     catch { guardarPendente(assunto, dados); }
     finally {
-      try { localStorage.setItem(CHAVE_LISTA, '1'); } catch { /* nada */ }
       setEnviando(false); setFeito(true); aoEntrar?.();
     }
   };
@@ -60,15 +59,19 @@ export default function VersaoCompleta({ nomeInicial, emailInicial, whatsInicial
   return (
     <div className="completa" id="completa">
       <div className="section-heading">
-        <div><div className="eyebrow dark"><span className="eyebrow-dot" /> EM BREVE · VERSÃO COMPLETA</div><h2>A planta de situação <span style={{ color: '#1e6887' }}>pronta para a prefeitura.</span></h2></div>
-        <p>A versão grátis continua do jeito que está. A completa vai trazer o que a prefeitura pede e hoje você ainda desenha à mão. Marque o que você mais precisa: é isso que define o que construímos primeiro.</p>
+        <div><div className="eyebrow dark"><span className="eyebrow-dot" /> NOVO · VERSÃO COMPLETA</div><h2>A planta de situação <span style={{ color: '#1e6887' }}>pronta para a prefeitura.</span></h2></div>
+        <p>A versão grátis continua do jeito que está. A completa já traz a <b>cota até a esquina</b> e o <b>contorno do lote</b>, por {PLANTA_COMPLETA.preco} (pagamento único), e os próximos itens entram sem custo extra. Marque o que você quer que venha primeiro.</p>
+      </div>
+      <div className="completa-compra">
+        <a className="button button-primary" href={PLANTA_COMPLETA.link} target="_blank" rel="noopener">Comprar a versão completa · {PLANTA_COMPLETA.preco} <ArrowRight size={16} /></a>
+        <span>Depois da compra, digite o código na opção embaixo do mapa.</span>
       </div>
       {feito ? (
         <div className="completa-feito">
           <div className="success-icon"><Check size={26} /></div>
           <div>
             <h3>Você está na lista.</h3>
-            <p>Avisamos por e-mail quando a versão completa sair, com condição especial para quem entrou na lista.{outro.trim() ? ' Vamos olhar o pedido da sua prefeitura e responder por e-mail.' : ''} E já liberamos para você a <b>cota até a esquina</b>: é só ligar a opção embaixo da planta.</p>
+            <p>Avisamos por e-mail quando a versão completa sair, com condição especial para quem entrou na lista.{outro.trim() ? ' Vamos olhar o pedido da sua prefeitura e responder por e-mail.' : ''}</p>
           </div>
         </div>
       ) : (
@@ -93,7 +96,7 @@ export default function VersaoCompleta({ nomeInicial, emailInicial, whatsInicial
             <input type="email" required maxLength={120} placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
             <input type="tel" maxLength={30} placeholder="WhatsApp (opcional)" value={whats} onChange={(e) => setWhats(e.target.value)} />
             {aviso && <p className="completa-aviso">{aviso}</p>}
-            <button className="button button-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando...' : 'Quero a versão completa'} <ArrowRight size={17} /></button>
+            <button className="button button-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando...' : 'Avisar quando sair o próximo item'} <ArrowRight size={17} /></button>
             <p className="form-note">Sem compromisso. Usamos seu contato só para avisar do lançamento e responder o seu pedido. Veja a <a href={rota('privacidade/')}>política de privacidade</a>.</p>
           </div>
         </form>

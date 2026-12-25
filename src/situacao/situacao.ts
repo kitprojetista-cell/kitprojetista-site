@@ -382,10 +382,14 @@ export function legenda(d: Desenho): string[] {
 const CAMADAS: [string, number][] = [
   ['KP-SITUACAO-VIAS', 253], ['KP-SITUACAO-NOMES', 7], ['KP-SITUACAO-EDIFICACOES', 8],
   ['KP-SITUACAO-OBRA', 6], ['KP-SITUACAO-MOLDURA', 7], ['KP-SITUACAO-COTAS', 1],
+  ['KP-SITUACAO-LOTE', 2], ['KP-SITUACAO-LOTE-HACHURA', 8],
 ];
 
 /** Cota opcional (versão completa): linha já deslocada para o lado do lote, o texto e a linha da legenda. */
 export type CotaDesenho = { pontos: P2[]; texto: string; legenda: string };
+
+/** Contorno do lote opcional (versão completa): polígono, hachura, textos (quadra/lote e medidas) e a linha da legenda. */
+export type LoteDesenho = { pontos: P2[]; hachura: [P2, P2][]; textos: { texto: string; ponto: P2; angulo: number; altura: number }[]; legenda: string };
 
 /** Onde vai o texto da cota: no meio do comprimento, de pé, um pouco para fora da linha. */
 export function meioDaCota(pts: P2[], afastar: number) {
@@ -413,7 +417,7 @@ function latin1(s: string) {
  * DXF da planta. utmReal = true: cada ponto na coordenada UTM verdadeira (SIRGAS 2000), georreferenciado,
  * casa com levantamento, KML (KPIMPORTAR) e Google Earth. false: o local da obra fica na origem (0,0).
  */
-export function gerarDxf(d: Desenho, utmReal = true, cota?: CotaDesenho): Uint8Array {
+export function gerarDxf(d: Desenho, utmReal = true, cota?: CotaDesenho, lote?: LoteDesenho): Uint8Array {
   const L: string[] = [];
   const ox = utmReal ? d.e : 0, oy = utmReal ? d.n : 0;
   const P = (p: P2): P2 => ({ x: p.x + ox, y: p.y + oy });
@@ -479,6 +483,12 @@ export function gerarDxf(d: Desenho, utmReal = true, cota?: CotaDesenho): Uint8A
   g(13, nb.x + nt * 0.45); g(23, nb.y); g(33, 0);
   texto('KP-SITUACAO-MOLDURA', 'N', { x: nb.x - ox, y: nb.y - oy + nt * 2.15 }, h * 1.2, 0, true);
 
+  if (lote && lote.pontos.length >= 3) {
+    for (const [a, b] of lote.hachura) linha('KP-SITUACAO-LOTE-HACHURA', a, b);
+    polilinha('KP-SITUACAO-LOTE', lote.pontos, true);
+    for (const t of lote.textos) texto('KP-SITUACAO-LOTE', t.texto, t.ponto, t.altura, t.angulo, true);
+  }
+
   if (cota && cota.pontos.length >= 2) {
     polilinha('KP-SITUACAO-COTAS', cota.pontos, false);
     const tique = h * 0.6, pts = cota.pontos;
@@ -492,6 +502,7 @@ export function gerarDxf(d: Desenho, utmReal = true, cota?: CotaDesenho): Uint8A
 
   const linhas = legenda(d);
   if (cota) linhas.splice(3, 0, cota.legenda);
+  if (lote) linhas.splice(3, 0, lote.legenda);
   linhas.splice(3, 0, utmReal
     ? `Desenho georreferenciado: coordenadas UTM reais, fuso ${d.fuso}${d.sul ? 'S' : 'N'}, SIRGAS 2000, em metros.`
     : 'Local da obra na origem (0,0) do desenho, em metros.');
